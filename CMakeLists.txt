@@ -158,7 +158,7 @@ if (CONFIG_LV_USE_WAYLAND)
     if(DEFINED ENV{SDKTARGETSYSROOT} AND DEFINED ENV{SYSROOT})
         message(FATAL_ERROR "Both SDKTARGETSYSROOT and SYSROOT are set. Please set only one.")
     endif()
-    
+
     if(DEFINED ENV{SDKTARGETSYSROOT})
         set(PROTOCOL_ROOT "$ENV{SDKTARGETSYSROOT}/usr/share/wayland-protocols")
     elseif(DEFINED ENV{SYSROOT})
@@ -166,14 +166,14 @@ if (CONFIG_LV_USE_WAYLAND)
     else()
         set(PROTOCOL_ROOT "/usr/share/wayland-protocols")
     endif()
-    
+
     if(NOT EXISTS ${PROTOCOL_ROOT})
         message(FATAL_ERROR "Wayland protocols not found at ${PROTOCOL_ROOT}")
     endif()
-    
+
     set(PROTOCOLS_DIR "${CMAKE_CURRENT_BINARY_DIR}/protocols")
     file(MAKE_DIRECTORY ${PROTOCOLS_DIR})
-    
+
     set(WAYLAND_PROTOCOLS_SRC "")
 
     # Use public-code for shared libs, private-code for static libs
@@ -187,19 +187,20 @@ if (CONFIG_LV_USE_WAYLAND)
     set(XDG_SHELL_XML "${PROTOCOL_ROOT}/stable/xdg-shell/xdg-shell.xml")
     set(XDG_SHELL_HEADER "${PROTOCOLS_DIR}/wayland_xdg_shell.h")
     set(XDG_SHELL_SOURCE "${PROTOCOLS_DIR}/wayland_xdg_shell.c")
-    
+
     if(NOT EXISTS ${XDG_SHELL_HEADER} OR NOT EXISTS ${XDG_SHELL_SOURCE})
         execute_process(COMMAND wayland-scanner client-header ${XDG_SHELL_XML} ${XDG_SHELL_HEADER})
         execute_process(COMMAND wayland-scanner ${WAYLAND_SCANNER_CODE_MODE} ${XDG_SHELL_XML} ${XDG_SHELL_SOURCE})
     endif()
     list(APPEND WAYLAND_PROTOCOLS_SRC ${XDG_SHELL_SOURCE})
-    
+
     # Generate dmabuf protocol (if config is set)
     if(CONFIG_LV_WAYLAND_USE_DMABUF)
+        message("Including WAYLAND DMABUF support")
         set(DMABUF_XML "${PROTOCOL_ROOT}/stable/linux-dmabuf/linux-dmabuf-v1.xml")
         set(DMABUF_HEADER "${PROTOCOLS_DIR}/wayland_linux_dmabuf.h")
         set(DMABUF_SOURCE "${PROTOCOLS_DIR}/wayland_linux_dmabuf.c")
-        
+
         if(NOT EXISTS ${DMABUF_HEADER} OR NOT EXISTS ${DMABUF_SOURCE})
             execute_process(COMMAND wayland-scanner client-header ${DMABUF_XML} ${DMABUF_HEADER})
             execute_process(COMMAND wayland-scanner ${WAYLAND_SCANNER_CODE_MODE} ${DMABUF_XML} ${DMABUF_SOURCE})
@@ -213,7 +214,7 @@ if (CONFIG_LV_USE_WAYLAND)
         list(APPEND PKG_CONFIG_LIB ${WAYLAND_EGL_LIBRARIES})
         list(APPEND PKG_CONFIG_INC ${WAYLAND_EGL_INCLUDE_DIRS})
     endif()
-    
+
     list(APPEND PKG_CONFIG_INC ${PROTOCOLS_DIR})
     list(APPEND LV_LINUX_BACKEND_SRC src/lib/display_backends/wayland.c ${WAYLAND_PROTOCOLS_SRC})
 
@@ -253,31 +254,31 @@ if (CONFIG_LV_USE_GLFW)
 
 endif()
 
-if (CONFIG_LV_USE_DRAW_G2D)
-    message("Including G2D support")
-    find_library(G2D_LIBRARY NAMES g2d)
-    list(APPEND PKG_CONFIG_LIB ${G2D_LIBRARY})
-endif()
+# if (CONFIG_LV_USE_DRAW_G2D)
+#     message("Including G2D support")
+#     find_library(G2D_LIBRARY NAMES g2d)
+#     list(APPEND PKG_CONFIG_LIB ${G2D_LIBRARY})
+# endif()
 
 if (CONFIG_LV_USE_GLTF)
     message(STATUS "Including with GLTF support")
     include(FetchContent)
-  
+
     FetchContent_Declare(
       fastgltf
       GIT_REPOSITORY https://github.com/spnda/fastgltf
       GIT_TAG 4e2261350888bae7c35a1f39991f6233d57795f5)
-  
+
     set(FASTGLTF_ENABLE_DEPRECATED_EXT
         ON
         CACHE BOOL "" FORCE)
-  
+
     set(FASTGLTF_DIFFUSE_TRANSMISSION_SUPPORT
         ON
         CACHE BOOL "" FORCE)
-  
+
     FetchContent_MakeAvailable(fastgltf)
-  
+
     set(WEBP_BUILD_ANIM_UTILS
         OFF
         CACHE BOOL "" FORCE)
@@ -305,14 +306,14 @@ if (CONFIG_LV_USE_GLTF)
     set(WEBP_BUILD_EXTRAS
         OFF
         CACHE BOOL "" FORCE)
-  
+
     FetchContent_Declare(
       webp
       GIT_REPOSITORY https://github.com/webmproject/libwebp
       GIT_TAG fa6f56496a442eed59b103250021e4b14ebf1427)
-  
+
     FetchContent_MakeAvailable(webp)
-  
+
     list(APPEND PKG_CONFIG_LIB fastgltf webp)
 endif()
 
@@ -369,7 +370,7 @@ target_include_directories(lvgl_linux PUBLIC
     ${PROJECT_SOURCE_DIR}/src/lib ${LVGL_CONF_INC_DIR})
 
 # Link LVGL with external dependencies - Modern CMake/CMP0079 allows this
-target_link_libraries(lvgl PUBLIC ${PKG_CONFIG_LIB} m pthread)
+target_link_libraries(lvgl PUBLIC ${PKG_CONFIG_LIB} m pthread g2d)
 
 add_executable(lvglsim src/main.c)
 
